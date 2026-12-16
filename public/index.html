@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>線上開戶與身分驗證中心｜分行選擇器實作與驗收</title>
+  <style>
+    :root {
+      --navy: #0c2340;
+      --navy-2: #163a66;
+      --gold: #b88b3b;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --line: #dbe2ec;
+      --text: #182230;
+      --muted: #5c6b7f;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --err-bg: #fef3f2;
+      --err-text: #b42318;
+      --warn-bg: #fffaeb;
+      --warn-text: #b54708;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header.topbar {
+      background: linear-gradient(90deg, var(--navy), var(--navy-2));
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; }
+    .steps { display: flex; gap: 8px; font-size: 13px; }
+    .step { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.1); }
+    .step.active { background: var(--gold); color: #fff; font-weight: 700; }
+
+    .container {
+      max-width: 1280px;
+      margin: 22px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(12, 35, 64, 0.04);
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .sim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      align-items: center;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #b8c4d4;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    select:disabled, input:disabled {
+      background: #eef2f6;
+      color: #7c8b9e;
+      cursor: not-allowed;
+    }
+    button {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid #b8c4d4;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f1f5f9; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    button.primary:hover:not(:disabled) { background: var(--navy-2); }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .banner.err { background: var(--err-bg); color: var(--err-text); border: 1px solid #fecdca; }
+    .banner.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fedf89; }
+    .banner.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #abefc6; }
+
+    .summary-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-size: 13.5px;
+    }
+    .kpi-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+    .kpi { padding: 6px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line); }
+
+    .tc-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      background: #fcfdff;
+    }
+    .tc-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .tc-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .tc-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tc-actions label.radio-lbl { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; margin: 0 6px 0 0; cursor: pointer; }
+    .tc-note { width: 100%; margin-top: 7px; font-size: 12.5px; padding: 6px 8px; }
+    pre.state-dump {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      overflow: auto;
+      max-height: 220px;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">網路銀行開戶與身分驗證中心</div>
+      <span class="brand-badge">TLS 1.3 安全連線 · 分行選擇器 v0.1</span>
+    </div>
+    <div class="steps">
+      <span class="step">1. 身分驗證</span>
+      <span class="step active">2. 選擇往來分行</span>
+      <span class="step">3. 確認送出</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <div class="card">
+        <h2>
+          <span>往來分行選擇（三欄連動）</span>
+          <button id="btnReload" type="button">重新整理／重新載入</button>
+        </h2>
+        <div class="muted">請依城市或分行代碼（6 碼，例如 <code>S01-01</code>、<code>S01-02</code>、<code>S02-01</code>）查詢並選擇往來分行。</div>
+
+        <div class="sim-bar">
+          <strong>測試模擬控制：</strong>
+          <label class="radio-lbl" style="display:inline-flex;align-items:center;gap:4px;margin:0;font-weight:500;">
+            <input type="checkbox" id="chkFailNext" /> 勾選「下一次重新整理模擬 API 失敗」
+          </label>
+          <button id="btnSimFirstFail" type="button">模擬首次載入失敗（清空清單）</button>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="citySelect">1. 城市</label>
+            <select id="citySelect">
+              <option value="">請選擇城市</option>
+            </select>
+          </div>
+          <div>
+            <label for="branchSelect">2. 分行</label>
+            <select id="branchSelect">
+              <option value="">請選擇分行</option>
+            </select>
+          </div>
+          <div>
+            <label for="codeInput">3. 分行代碼（6 碼）</label>
+            <input id="codeInput" type="text" maxlength="6" placeholder="例如 S01-02" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="statusBanner"></div>
+
+        <div class="summary-box" id="summaryBox">
+          尚未完成有效分行選取。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>即時狀態檢視（API / 選取值）</h2>
+        <pre class="state-dump" id="stateDump"></pre>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h2><span>QA 驗收控制台（8 項測案）</span><button id="btnCopyReport" type="button">複製驗收摘要</button></h2>
+        <div class="kpi-row" id="kpiRow"></div>
+        <div id="testCasesContainer"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const TEST_CASES = [
+      { id: 1, name: "輸入完整分行代碼", pre: "清單載入成功且分行代碼存在", act: "在分行代碼欄位輸入存在的完整分行代碼（如 S01-02）", exp: "帶入對應城市與分行，並更新已選分行代碼與有效狀態" },
+      { id: 2, name: "切換城市", pre: "已選分行", act: "在城市選單切換至其他城市", exp: "清空分行與分行代碼，並更新該城市可選分行清單" },
+      { id: 3, name: "選擇分行", pre: "已選城市", act: "在分行選單選擇分行", exp: "帶入分行代碼，並保留對應城市與分行資訊" },
+      { id: 4, name: "輸入查無的分行代碼", pre: "已輸入滿 6 個字元，但代碼不在清單中", act: "輸入查無的分行代碼（如 X99-99）", exp: "保留分行代碼，清空城市與分行，並顯示查無提示" },
+      { id: 5, name: "輸入到一半或清空分行代碼", pre: "清單載入成功，分行代碼未滿 6 個字元（含清空）", act: "輸入到一半或清空分行代碼", exp: "保留目前輸入，清空城市與分行，不顯示查無提示" },
+      { id: 6, name: "模擬首次 API 失敗", pre: "模擬首次 API 失敗", act: "點擊重新載入按鈕", exp: "先顯示錯誤訊息與重試按鈕；重新載入成功後恢復選單與可用清單" },
+      { id: 7, name: "更新期間停用欄位", pre: "清單已載入並選好分行", act: "點擊重新整理，在 API 回應前查看三個欄位", exp: "相關選單與代碼欄位暫時停用，保留原本選取值；更新成功後恢復可用" },
+      { id: 8, name: "更新失敗保留原本清單", pre: "清單已載入並選好分行，勾選下一次更新失敗並按重新整理", act: "按重新整理", exp: "顯示錯誤訊息與重試按鈕，保留原本清單與已選取值，相關選單與代碼欄位仍可使用" }
+    ];
+
+    const state = {
+      branches: [],
+      selected_city: "",
+      selected_branch_code: "",
+      selected_branch: null,
+      code_input: "",
+      is_loading: false,
+      not_found_msg: "",
+      error_msg: "",
+      is_valid: false
+    };
+
+    const qaResults = {};
+    TEST_CASES.forEach((tc) => { qaResults[tc.id] = { status: "untested", note: "" }; });
+
+    const el = {
+      citySelect: document.getElementById("citySelect"),
+      branchSelect: document.getElementById("branchSelect"),
+      codeInput: document.getElementById("codeInput"),
+      btnReload: document.getElementById("btnReload"),
+      chkFailNext: document.getElementById("chkFailNext"),
+      btnSimFirstFail: document.getElementById("btnSimFirstFail"),
+      statusBanner: document.getElementById("statusBanner"),
+      summaryBox: document.getElementById("summaryBox"),
+      stateDump: document.getElementById("stateDump"),
+      kpiRow: document.getElementById("kpiRow"),
+      testCasesContainer: document.getElementById("testCasesContainer"),
+      btnCopyReport: document.getElementById("btnCopyReport")
+    };
+
+    async function fetchBranches(forceFail = false, delayMs = 1000) {
+      state.is_loading = true;
+      state.error_msg = "";
+      render();
+
+      const query = new URLSearchParams();
+      if (forceFail) query.set("fail", "1");
+      if (delayMs > 0) query.set("delay", String(delayMs));
+
+      try {
+        const res = await fetch(`/api/v1/branches?${query.toString()}`);
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          state.error_msg = data.message || "清單暫時無法取得，請稍後再試。";
+          state.is_loading = false;
+          render();
+          return;
+        }
+        state.branches = Array.isArray(data.data) ? data.data : [];
+        state.error_msg = "";
+        if (state.selected_branch_code) {
+          const matched = state.branches.find((b) => b.branch_code === state.selected_branch_code);
+          if (matched) {
+            state.selected_branch = matched;
+            state.selected_city = matched.city;
+            state.is_valid = true;
+          }
+        }
+      } catch (err) {
+        state.error_msg = "清單暫時無法取得，請稍後再試。";
+      } finally {
+        state.is_loading = false;
+        render();
+      }
+    }
+
+    function render() {
+      const hasList = state.branches.length > 0;
+      const shouldDisable = state.is_loading || !hasList;
+
+      el.citySelect.disabled = shouldDisable;
+      el.branchSelect.disabled = shouldDisable;
+      el.codeInput.disabled = shouldDisable;
+      el.btnReload.disabled = state.is_loading;
+
+      const cities = [...new Set(state.branches.map((b) => b.city))];
+      el.citySelect.innerHTML = `<option value="">請選擇城市</option>` + cities.map(
+        (c) => `<option value="${c}" ${state.selected_city === c ? "selected" : ""}>${c}</option>`
+      ).join("");
+
+      const cityBranches = state.selected_city
+        ? state.branches.filter((b) => b.city === state.selected_city)
+        : state.branches;
+
+      el.branchSelect.innerHTML = `<option value="">請選擇分行</option>` + cityBranches.map(
+        (b) => `<option value="${b.branch_code}" ${state.selected_branch_code === b.branch_code ? "selected" : ""}>${b.branch_name}（${b.branch_code}）</option>`
+      ).join("");
+
+      if (el.codeInput.value !== state.code_input) {
+        el.codeInput.value = state.code_input;
+      }
+
+      if (state.error_msg) {
+        el.statusBanner.innerHTML = `
+          <div class="banner err">
+            <span>${state.error_msg}</span>
+            <button type="button" id="btnRetryInline">重新載入</button>
+          </div>`;
+        const retryBtn = document.getElementById("btnRetryInline");
+        if (retryBtn) {
+          retryBtn.addEventListener("click", () => {
+            const nextFail = el.chkFailNext.checked;
+            el.chkFailNext.checked = false;
+            fetchBranches(nextFail, 800);
+          });
+        }
+      } else if (state.not_found_msg) {
+        el.statusBanner.innerHTML = `<div class="banner warn"><span>${state.not_found_msg}</span></div>`;
+      } else if (state.is_loading) {
+        el.statusBanner.innerHTML = `<div class="banner warn"><span>正在同步分行清單，請稍候...</span></div>`;
+      } else if (state.is_valid && state.selected_branch) {
+        el.statusBanner.innerHTML = `<div class="banner ok"><span>已核對分行資料，可進行下一步。</span></div>`;
+      } else {
+        el.statusBanner.innerHTML = "";
+      }
+
+      if (state.selected_branch && state.is_valid) {
+        const b = state.selected_branch;
+        el.summaryBox.innerHTML = `
+          <strong>已選取分行摘要：</strong><br/>
+          城市／區域：${b.city} ${b.district}｜分行：${b.branch_name}（代碼：<code>${b.branch_code}</code>）<br/>
+          地址：${b.address}
+        `;
+      } else {
+        el.summaryBox.innerHTML = "尚未完成有效分行選取。";
+      }
+
+      el.stateDump.textContent = JSON.stringify({
+        selected_city: state.selected_city,
+        selected_branch_code: state.selected_branch_code,
+        code_input: state.code_input,
+        is_loading: state.is_loading,
+        is_valid: state.is_valid,
+        branches_count: state.branches.length,
+        not_found_msg: state.not_found_msg,
+        error_msg: state.error_msg
+      }, null, 2);
+
+      renderQaPanel();
+    }
+
+    function renderQaPanel() {
+      let passCount = 0, failCount = 0, untestCount = 0;
+      TEST_CASES.forEach((tc) => {
+        const st = qaResults[tc.id].status;
+        if (st === "pass") passCount++;
+        else if (st === "fail") failCount++;
+        else untestCount++;
+      });
+
+      el.kpiRow.innerHTML = `
+        <span class="kpi">✓ 成功 <strong>${passCount}</strong></span>
+        <span class="kpi">✕ 失敗 <strong>${failCount}</strong></span>
+        <span class="kpi">○ 未測 <strong>${untestCount}</strong></span>
+      `;
+
+      el.testCasesContainer.innerHTML = TEST_CASES.map((tc) => {
+        const r = qaResults[tc.id];
+        return `
+          <div class="tc-item">
+            <div class="tc-head"><span>${tc.id}. ${tc.name}</span></div>
+            <div class="tc-meta">操作前：${tc.pre}<br/>操作：${tc.act}<br/>預期：${tc.exp}</div>
+            <div class="tc-actions">
+              <label class="radio-lbl"><input type="radio" name="tc_${tc.id}" value="untested" ${r.status === "untested" ? "checked" : ""}/> ○ 未測</label>
+              <label class="radio-lbl"><input type="radio" name="tc_${tc.id}" value="pass" ${r.status === "pass" ? "checked" : ""}/> ✓ 成功</label>
+              <label class="radio-lbl"><input type="radio" name="tc_${tc.id}" value="fail" ${r.status === "fail" ? "checked" : ""}/> ✕ 失敗</label>
+            </div>
+            <input class="tc-note" type="text" data-note-id="${tc.id}" value="${r.note}" placeholder="補充驗收紀錄（選填）" />
+          </div>
+        `;
+      }).join("");
+
+      TEST_CASES.forEach((tc) => {
+        document.querySelectorAll(`input[name="tc_${tc.id}"]`).forEach((radio) => {
+          radio.addEventListener("change", (e) => {
+            qaResults[tc.id].status = e.target.value;
+            renderQaPanel();
+          });
+        });
+      });
+
+      document.querySelectorAll(".tc-note").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const id = Number(e.target.getAttribute("data-note-id"));
+          qaResults[id].note = e.target.value;
+        });
+      });
+    }
+
+    el.citySelect.addEventListener("change", (e) => {
+      state.selected_city = e.target.value;
+      state.selected_branch_code = "";
+      state.selected_branch = null;
+      state.code_input = "";
+      state.not_found_msg = "";
+      state.is_valid = false;
+      render();
+    });
+
+    el.branchSelect.addEventListener("change", (e) => {
+      const code = e.target.value;
+      if (!code) {
+        state.selected_branch_code = "";
+        state.selected_branch = null;
+        state.code_input = "";
+        state.is_valid = false;
+        render();
+        return;
+      }
+      const found = state.branches.find((b) => b.branch_code === code);
+      if (found) {
+        state.selected_city = found.city;
+        state.selected_branch_code = found.branch_code;
+        state.selected_branch = found;
+        state.code_input = found.branch_code;
+        state.not_found_msg = "";
+        state.is_valid = true;
+      }
+      render();
+    });
+
+    el.codeInput.addEventListener("input", (e) => {
+      const val = e.target.value.toUpperCase();
+      state.code_input = val;
+
+      if (val.length < 6) {
+        state.not_found_msg = "";
+        state.selected_branch_code = "";
+        state.selected_branch = null;
+        state.is_valid = false;
+        render();
+        return;
+      }
+
+      const matched = state.branches.find((b) => b.branch_code.toUpperCase() === val);
+      if (matched) {
+        state.selected_city = matched.city;
+        state.selected_branch_code = matched.branch_code;
+        state.selected_branch = matched;
+        state.not_found_msg = "";
+        state.is_valid = true;
+      } else {
+        state.selected_city = "";
+        state.selected_branch_code = "";
+        state.selected_branch = null;
+        state.not_found_msg = "找不到這個代碼，請確認後再輸入。";
+        state.is_valid = false;
+      }
+      render();
+    });
+
+    el.btnReload.addEventListener("click", () => {
+      const nextFail = el.chkFailNext.checked;
+      el.chkFailNext.checked = false;
+      fetchBranches(nextFail, 1100);
+    });
+
+    el.btnSimFirstFail.addEventListener("click", () => {
+      state.branches = [];
+      state.selected_city = "";
+      state.selected_branch_code = "";
+      state.selected_branch = null;
+      state.code_input = "";
+      state.is_valid = false;
+      state.not_found_msg = "";
+      state.error_msg = "清單暫時無法取得，請稍後再試。";
+      render();
+    });
+
+    el.btnCopyReport.addEventListener("click", () => {
+      const lines = TEST_CASES.map((tc) => {
+        const r = qaResults[tc.id];
+        const tag = r.status === "pass" ? "✓ 成功" : r.status === "fail" ? "✕ 失敗" : "○ 未測";
+        return `${tc.id}. ${tc.name}：${tag}${r.note ? `（備註：${r.note}）` : ""}`;
+      });
+      navigator.clipboard?.writeText(lines.join("\n"));
+      alert("已複製 8 項驗收結果摘要！");
+    });
+
+    fetchBranches(false, 200);
+  </script>
+</body>
+</html>

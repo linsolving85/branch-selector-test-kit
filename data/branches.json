@@ -1,0 +1,54 @@
+{
+  "status": "success",
+  "total": 6,
+  "data": [
+    {
+      "branch_code": "S01-01",
+      "branch_name": "台北營業部",
+      "city": "台北市",
+      "district": "中正區",
+      "address": "台北市中正區館前路46號",
+      "is_active": true
+    },
+    {
+      "branch_code": "S01-02",
+      "branch_name": "信義分行",
+      "city": "台北市",
+      "district": "信義區",
+      "address": "台北市信義區松仁路100號",
+      "is_active": true
+    },
+    {
+      "branch_code": "S02-01",
+      "branch_name": "三重分行",
+      "city": "新北市",
+      "district": "三重區",
+      "address": "新北市三重區重新路二段1號",
+      "is_active": true
+    },
+    {
+      "branch_code": "S02-02",
+      "branch_name": "板橋分行",
+      "city": "新北市",
+      "district": "板橋區",
+      "address": "新北市板橋區縣民大道二段7號",
+      "is_active": true
+    },
+    {
+      "branch_code": "S03-01",
+      "branch_name": "台中分行",
+      "city": "台中市",
+      "district": "西區",
+      "address": "台中市西區台灣大道二段200號",
+      "is_active": true
+    },
+    {
+      "branch_code": "S04-01",
+      "branch_name": "高雄分行",
+      "city": "高雄市",
+      "district": "前金區",
+      "address": "高雄市前金區中正四路235號",
+      "is_active": true
+    }
+  ]
+}
